@@ -6,6 +6,9 @@ from typing import Dict, Any
 from app.core.logger import logger
 from app.services.ingestion.main import execute_ingestion_pipeline
 
+# Keep a strong reference so the event loop cannot garbage-collect the task.
+_background_tasks: set[asyncio.Task] = set()
+
 
 async def process_document_background(
     initial_state: Dict[str, Any],
@@ -39,6 +42,8 @@ def start_background_processing(
     Fire-and-forget background task.
     """
 
-    asyncio.create_task(
+    task = asyncio.create_task(
         process_document_background(initial_state)
     )
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)

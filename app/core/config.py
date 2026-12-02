@@ -12,17 +12,17 @@ class Settings(BaseSettings):
     APP_NAME: str = "MedMemory AI Engine"
     API_V1_STR: str = "/api/v1"
 
-    ENV: str = "development"
+    ENV: str = os.getenv("ENV", "development")
     DATABASE_URL: str = os.getenv("DATABASE_URL")
     
-    MEDMEMORY_QDRANT_HOST: str = "localhost"
-    MEDMEMORY_QDRANT_PORT: str = "6333"
-    MEDMEMORY_QDRANT_API_KEY: str = ""
-    OLLAMA_EMBED_MODEL: str = "mxbai-embed-large:latest"
+    MEDMEMORY_QDRANT_HOST: str = os.getenv("MEDMEMORY_QDRANT_HOST", "localhost")
+    MEDMEMORY_QDRANT_PORT: str = os.getenv("MEDMEMORY_QDRANT_PORT", "6333")
+    MEDMEMORY_QDRANT_API_KEY: str = os.getenv("MEDMEMORY_QDRANT_API_KEY", "")
+    OLLAMA_EMBED_MODEL: str = os.getenv("OLLAMA_EMBED_MODEL", "mxbai-embed-large:latest")
 
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    MEDMEMORY_OLLAMA_MODEL: str = "qwen3:4b"
-    MEDMEMORY_LLM_TIMEOUT: float = 60.0
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    MEDMEMORY_OLLAMA_MODEL: str = os.getenv("MEDMEMORY_OLLAMA_MODEL", "qwen2.5:3b")
+    MEDMEMORY_LLM_TIMEOUT: float = os.getenv("MEDMEMORY_LLM_TIMEOUT", 60.0)
     
     JWT_SECRET_KEY: str = os.getenv("MEDMEMORY_JWT_SECRET", "super_secret_system_level_crypto_key_change_me_in_prod")
     JWT_ALGORITHM: str = "HS256"

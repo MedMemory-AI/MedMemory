@@ -152,6 +152,7 @@ async def execute_retrieval_engine(
             # Form baseline doc structure
             doc_item = {
                 "score": chunk["score"],
+                "postgres_id": p_id,
                 "doc_type": chunk["doc_type"],
                 "date": chunk["date"],
                 "doctor": chunk["doctor"],

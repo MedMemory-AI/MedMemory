@@ -11,11 +11,11 @@ qdrant_client: AsyncQdrantClient | None = None
 
 async def connect_db():
     """
-    Evaluates connection states. If inactive, establishes connections 
+    Evaluates connection states. If inactive, establishes connections
     to both PostgreSQL and Qdrant.
     """
     global qdrant_client
-    
+
     # 1. PostgreSQL/Prisma Pool Initialization
     if not db.is_connected():
         await db.connect()
@@ -23,16 +23,24 @@ async def connect_db():
 
     # 2. Qdrant Connection Pool Initialization
     if qdrant_client is None:
-        qdrant_client = AsyncQdrantClient(
-            host=qdrant_settings.HOST,
-            port=qdrant_settings.PORT,
-            https=qdrant_settings.HTTPS,
-            api_key=qdrant_settings.API_KEY,
-            timeout=10.0,
-            check_compatibility=False
-        )
-        logger.info(f"[Lifecycle] AsyncQdrantClient connected successfully to {qdrant_settings.HOST}:{qdrant_settings.PORT}")
-        
+        client_kwargs: dict[str, object] = {
+            "api_key": qdrant_settings.API_KEY,
+            "timeout": 10.0,
+            "check_compatibility": False,
+        }
+
+        if qdrant_settings.URL:
+            client_kwargs["url"] = qdrant_settings.URL
+            target_label = qdrant_settings.URL
+        else:
+            client_kwargs["host"] = qdrant_settings.HOST
+            client_kwargs["port"] = qdrant_settings.PORT
+            client_kwargs["https"] = qdrant_settings.HTTPS
+            target_label = f"{qdrant_settings.HOST}:{qdrant_settings.PORT}"
+
+        qdrant_client = AsyncQdrantClient(**client_kwargs)
+        logger.info(f"[Lifecycle] AsyncQdrantClient connected successfully to {target_label}")
+
         # Self-healing index orchestration check
         await init_qdrant_collections()
 
@@ -43,7 +51,7 @@ async def disconnect_db():
     if db.is_connected():
         await db.disconnect()
         logger.info("[Lifecycle] PostgreSQL disconnected cleanly.")
-        
+
     if qdrant_client is not None:
         await qdrant_client.close()
         qdrant_client = None
@@ -54,7 +62,7 @@ async def init_qdrant_collections():
     """Creates collection if missing, setting up Cosine metric indexes."""
     from qdrant_client.http.models import Distance, VectorParams
     global qdrant_client
-    
+
     try:
         exists = await qdrant_client.collection_exists(qdrant_settings.COLLECTION_NAME)
         if not exists:
@@ -63,8 +71,8 @@ async def init_qdrant_collections():
                 collection_name=qdrant_settings.COLLECTION_NAME,
                 vectors_config=VectorParams(
                     size=qdrant_settings.EMBEDDING_DIMENSION,
-                    distance=Distance.COSINE
-                )
+                    distance=Distance.COSINE,
+                ),
             )
             logger.info(f"[Qdrant Init] Collection '{qdrant_settings.COLLECTION_NAME}' initialized successfully.")
     except Exception:

@@ -38,6 +38,7 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: medmemory-ollama
+    profiles: ["ollama"]
     restart: unless-stopped
 
     ports:
@@ -75,6 +76,7 @@ services:
 
       ollama:
         condition: service_healthy
+        required: false
 
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/v1/health || exit 1"]

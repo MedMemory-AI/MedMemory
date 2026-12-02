@@ -3,7 +3,8 @@
 
 3. pip install -r requirements.txt
 4. winget install -e --id UB-Mannheim.TesseractOCR
-5. Setup Ollama (qwen2.5:3b & mxbai-embed-large:latest)
+
+5. Setup Ollama (qwen2.5:3b & mxbai-embed-large:latest)  /OR/  Configure Google AI Studio
 
 4. docker run -d --name medmemory-postgres -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=local_secret -e POSTGRES_DB=medmemory postgres:16
 5. docker run -d --name medmemory-qdrant -p 6333:6333 -p 6334:6334 -v qdrant_storage:/qdrant/storage qdrant/qdrant:latest
