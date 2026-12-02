@@ -7,9 +7,13 @@ import json
 from typing import AsyncGenerator
 
 from app.services.chat.query_validate import clean_and_validate_query
-from app.services.chat.intent import classify_query_intent
-from app.services.chat.retriever import execute_retrieval_engine
-from app.services.chat.generator import generation_engine
+from app.services.llm.router import (
+    classify_query_intent,
+    clean_generated_markdown,
+    execute_retrieval_engine,
+    generate_response,
+    stream_response,
+)
 
 
 # LangGraph State definition
@@ -87,7 +91,7 @@ async def generate_node(state: RAGState) -> Dict[str, Any]:
     logger.info("[Node 4/4] Generating response")
     
     # Execute generation passing the clean query text and contextualized retrieval arrays
-    generated_text = await generation_engine.generate_response(
+    generated_text = await generate_response(
         cleaned_query=state["cleaned_query"],
         retrieved_docs=state["retrieved_docs"]
     )
@@ -113,6 +117,17 @@ workflow.add_edge("generate", END)
 
 # Compile LangGraph app
 rag_pipeline = workflow.compile()
+
+# Streaming stops before generation so the model is called once, via stream_response.
+stream_workflow = StateGraph(RAGState)
+stream_workflow.add_node("validate", validate_node)
+stream_workflow.add_node("classify", classify_intent_node)
+stream_workflow.add_node("retrieve", retrieve_node)
+stream_workflow.add_edge(START, "validate")
+stream_workflow.add_edge("validate", "classify")
+stream_workflow.add_edge("classify", "retrieve")
+stream_workflow.add_edge("retrieve", END)
+rag_stream_pipeline = stream_workflow.compile()
 
 
 async def run_rag_pipeline(patient_id: str, raw_query: str) -> Dict[str, Any]:
@@ -161,8 +176,9 @@ async def stream_rag_pipeline(patient_id: str, raw_query: str) -> AsyncGenerator
     accumulated_response = ""
 
     try:
-        # Use astream_events API version 2 to catch granular lifecycle hooks
-        async for event in rag_pipeline.astream_events(initial_state, version="v2"):
+        # Use astream_events API version 2 to catch granular lifecycle hooks.
+        # The stream graph ends at retrieval, so generation runs only in the token loop below.
+        async for event in rag_stream_pipeline.astream_events(initial_state, version="v2"):
             event_type = event.get("event")
             name = event.get("name")
 
@@ -179,15 +195,13 @@ async def stream_rag_pipeline(patient_id: str, raw_query: str) -> AsyncGenerator
                 if isinstance(output_data, dict):
                     current_state_snapshot.update(output_data)
 
-            # 3. Intercept the custom stream token event loop inside the generation stage
-            if name == "generate":
-                # We skip running internal batch invoke; intercept generate_node and stream instead
-                pass
-        
-        # Once context retrieval completes, stream tokens directly using our engine method
+        yield json.dumps({
+            "event": "status",
+            "status": status_mappings["generate"],
+        })
         yield json.dumps({"event": "status", "status": "Generating final response tokens..."})
         
-        async for token in generation_engine.stream_response(
+        async for token in stream_response(
             cleaned_query=current_state_snapshot["cleaned_query"],
             retrieved_docs=current_state_snapshot["retrieved_docs"]
         ):
@@ -198,7 +212,7 @@ async def stream_rag_pipeline(patient_id: str, raw_query: str) -> AsyncGenerator
             })
 
         # Finalize and sanitize structural output formatting arrays
-        cleaned_final_answer = generation_engine._clean_llm_markdown(accumulated_response)
+        cleaned_final_answer = clean_generated_markdown(accumulated_response)
         
         yield json.dumps({
             "event": "final",

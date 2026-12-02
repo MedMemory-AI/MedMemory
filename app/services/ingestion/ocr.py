@@ -43,6 +43,9 @@ def configure_tesseract() -> None:
     logger.warning("Tesseract OCR binary not found. Image extractions will fail.")
 
 
+_MIN_OSD_CONFIDENCE = 1.5
+
+
 def rotate_image_upright(img: Image.Image) -> Image.Image:
     """Detects image orientation using Tesseract OSD and rotates it upright if needed."""
     if pytesseract is None:
@@ -51,10 +54,20 @@ def rotate_image_upright(img: Image.Image) -> Image.Image:
         configure_tesseract()
         osd = pytesseract.image_to_osd(img)
         rotation_match = re.search(r"Rotate:\s*(\d+)", osd)
+        confidence_match = re.search(r"Orientation confidence:\s*([0-9]+(?:\.[0-9]+)?)", osd)
+        confidence = float(confidence_match.group(1)) if confidence_match else 0.0
         if rotation_match:
             angle = int(rotation_match.group(1))
             if angle != 0:
-                logger.info(f"Auto-correcting document rotation angle: Rotating {angle} degrees clockwise.")
+                if confidence < _MIN_OSD_CONFIDENCE:
+                    logger.info(
+                        f"Skipping OSD rotation ({angle} degrees) due to low orientation confidence ({confidence:.2f})."
+                    )
+                    return img
+                logger.info(
+                    f"Auto-correcting document rotation angle: Rotating {angle} degrees clockwise "
+                    f"(confidence={confidence:.2f})."
+                )
                 return img.rotate(360 - angle, expand=True)
     except Exception as exc:
         logger.warning(f"OSD orientation check skipped: {exc}")

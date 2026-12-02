@@ -9,9 +9,12 @@ from app.services.ingestion.validate_store import BASE_DIR
 from app.services.ingestion.ocr import process_document_ocr
 from app.services.ingestion.normalizer import process_text_normalization
 from app.services.ingestion.ner import extract_clinical_entities
-from app.services.ingestion.extraction import extract_structured_clinical_data
+from app.services.llm.provider import get_llm_provider
+from app.services.llm.router import (
+    extract_structured_clinical_data,
+    save_extracted_data_to_qdrant,
+)
 from app.services.ingestion.store_sql import save_extracted_data_to_postgres
-from app.services.ingestion.store_qdrant import save_extracted_data_to_qdrant
 
 
 
@@ -77,7 +80,9 @@ async def run_clinical_extraction(inputs: Dict[str, Any]) -> Dict[str, Any]:
     """
     5. Step: Structured Clinical Extraction using Ollama (qwen2.5:3b) via LCEL.
     """
-    logger.info("Step 5/8: Running structured clinical extraction with qwen2.5:3b via LCEL...")
+    logger.info(
+        f"Step 5/8: Running structured clinical extraction via {get_llm_provider()}..."
+    )
     return await extract_structured_clinical_data(inputs)
 
 
@@ -93,7 +98,9 @@ async def run_qdrant_storage(inputs: Dict[str, Any]) -> Dict[str, Any]:
     """
     Step 7: Generating embeddings and indexing metadata in Qdrant Vector DB.
     """
-    logger.info("Step 7/8: Generating embeddings and indexing metadata in Qdrant...")
+    logger.info(
+        f"Step 7/8: Generating {get_llm_provider()} embeddings and indexing metadata in Qdrant..."
+    )
     return await save_extracted_data_to_qdrant(inputs)
 
 
