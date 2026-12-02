@@ -1,4 +1,4 @@
-
+# Run `docker compose up` for Local-Testing...
 services:
 
   postgres:
