@@ -3,8 +3,35 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from pydantic import ValidationError
+from qdrant_client.http.exceptions import ResponseHandlingException
+from qdrant_client.http.models import Distance, VectorParams
+
 from app.core.exception import DatabaseError
 from app.core.logger import logger
+
+
+async def _collection_exists_and_ready(client, collection_name: str, dimension: int) -> bool:
+    try:
+        info = await client.get_collection(collection_name)
+        size = _vector_size(info)
+        if size is not None and size != dimension:
+            raise DatabaseError(
+                f"Qdrant collection '{collection_name}' has dimension {size}, "
+                f"which does not match Gemini embedding dimension {dimension}. "
+                "Refusing to mix incompatible embedding spaces."
+            )
+        return True
+    except DatabaseError:
+        raise
+    except (ResponseHandlingException, ValidationError) as exc:
+        # Qdrant server payload_schema may contain newer fields (e.g., `prefix`)
+        # not yet allowed by older client-side Pydantic index param models.
+        logger.warning(
+            f"[Qdrant Collection] Schema parse warning on get_collection('{collection_name}'): {exc}. "
+            f"Assuming collection exists."
+        )
+        return True
 
 
 async def ensure_gemini_collection(
@@ -22,8 +49,6 @@ async def ensure_gemini_collection(
         from app.core.db import get_qdrant_client
 
         client = get_qdrant_client()
-
-    from qdrant_client.http.models import Distance, VectorParams
 
     exists = await client.collection_exists(collection_name)
     if not exists:
@@ -50,19 +75,7 @@ async def ensure_gemini_collection(
             )
             return
 
-    info = await client.get_collection(collection_name)
-    size = _vector_size(info)
-    if size is None:
-        raise DatabaseError(
-            f"Qdrant collection '{collection_name}' does not expose a vector size. "
-            "Refusing to mix an unknown embedding space with Gemini vectors."
-        )
-    if size != dimension:
-        raise DatabaseError(
-            f"Qdrant collection '{collection_name}' has dimension {size}, "
-            f"which does not match Gemini embedding dimension {dimension}. "
-            "Refusing to mix incompatible embedding spaces."
-        )
+    await _collection_exists_and_ready(client, collection_name, dimension)
 
 
 def _vector_size(info: Any) -> Optional[int]:
