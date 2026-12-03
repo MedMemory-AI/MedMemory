@@ -60,7 +60,7 @@ async def disconnect_db():
 
 async def init_qdrant_collections():
     """Creates collection if missing, setting up Cosine metric indexes."""
-    from qdrant_client.http.models import Distance, VectorParams
+    from qdrant_client.http.models import Distance, PayloadSchemaType, VectorParams
     global qdrant_client
 
     try:
@@ -73,6 +73,11 @@ async def init_qdrant_collections():
                     size=qdrant_settings.EMBEDDING_DIMENSION,
                     distance=Distance.COSINE,
                 ),
+            )
+            await qdrant_client.create_payload_index(
+                collection_name=qdrant_settings.COLLECTION_NAME,
+                field_name="patient_id",
+                field_schema=PayloadSchemaType.KEYWORD,
             )
             logger.info(f"[Qdrant Init] Collection '{qdrant_settings.COLLECTION_NAME}' initialized successfully.")
     except Exception:
