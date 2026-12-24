@@ -13,7 +13,9 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
 
     ENV: str = os.getenv("ENV", "development")
-    DATABASE_URL: str = os.getenv("DATABASE_URL")
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL", "postgresql://postgres:local_secret@localhost:5432/medmemory"
+    )
     
     MEDMEMORY_QDRANT_HOST: str = os.getenv("MEDMEMORY_QDRANT_HOST", "localhost")
     MEDMEMORY_QDRANT_PORT: str = os.getenv("MEDMEMORY_QDRANT_PORT", "6333")
@@ -29,12 +31,20 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440   # 24hrs expiry...
 
     OTP_EXPIRE_MINUTES: int = 10
-    SMTP_HOST: str = "smtp.gmail.com"
-    SMTP_PORT: int = 587
-    SMTP_USERNAME: str = os.getenv("SMTP_USERNAME")
-    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD")
-    SMTP_FROM_EMAIL: str = "MedMemory-AI <srinivasbatthula05.official@gmail.com>"
-    SMTP_USE_TLS: bool = True
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USERNAME: str = os.getenv("SMTP_USERNAME", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM_EMAIL: str = os.getenv(
+        "SMTP_FROM_EMAIL", "MedMemory-AI <srinivasbatthula05.official@gmail.com>"
+    )
+    SMTP_USE_TLS: bool = os.getenv("SMTP_USE_TLS", "true").strip().lower() in {
+        "true",
+        "1",
+        "yes",
+        "on",
+    }
+    QUEUE_DRIVER: str = os.getenv("QUEUE_DRIVER", "inprocess")
 
     # Configures strict casing match and ignores extra internal system environment tokens
     model_config = SettingsConfigDict(
