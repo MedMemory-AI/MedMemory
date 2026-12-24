@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.api.health import router as health_router
 from app.api.router import api_router
 
 from app.core.logger import logger  # Imports logger and boots up setup_centralized_logging()
@@ -43,4 +44,5 @@ app.add_middleware(
 )
 
 # Bind the global router network
+app.include_router(health_router)
 app.include_router(api_router, prefix=settings.API_V1_STR)
