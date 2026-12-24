@@ -35,6 +35,11 @@ async def process_document_background(
         )
 
 
+def active_background_tasks() -> int:
+    """Return the number of ingestion tasks currently running."""
+    return len(_background_tasks)
+
+
 def start_background_processing(
     initial_state: Dict[str, Any],
 ) -> None:
