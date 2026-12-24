@@ -32,6 +32,21 @@ If you are a contributor working specifically on the Python codebase, you can fi
 
 ### Detailed Guide: [Local Setup Guide](https://medmemory-ai.github.io/docs/Guides/Local-Setup/)
 
+### Local services with Docker Compose
+
+Start PostgreSQL, Qdrant and Redis for local development without any cloud account or API key:
+
+```bash
+docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml ps
+```
+
+The services listen on `localhost:5432` (PostgreSQL), `localhost:6333`/`6334` (Qdrant) and `localhost:6379` (Redis). Data is kept in named volumes; stop the stack with:
+
+```bash
+docker compose -f docker-compose.dev.yml down
+```
+
 ---
 
 ## Quick Start Guide (Backend)
